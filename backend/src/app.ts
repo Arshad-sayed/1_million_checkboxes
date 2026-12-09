@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import "dotenv/config";
 
+import checkboxRouter from "./routes/checkbox.routes.js";
+
 const app = express();
 
 app.use(express.json());
@@ -19,4 +21,6 @@ app.get("/health", (req, res) => {
   });
 });
 
-export default app
+app.use()
+
+export default app;

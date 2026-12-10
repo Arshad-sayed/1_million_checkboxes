@@ -14,3 +14,39 @@ export const loginHandler = async (req: Request, res: Response) => {
 
   return res.redirect(loginUrl);
 };
+
+export const callbackHandler = async (req: Request, res: Response) => {
+  const { code } = req.query;
+
+  if (!code || typeof code !== "string") {
+    return res.status(400).json({
+      message: "Authorization code is missing",
+    });
+  }
+
+  const AUTHBASE_URL = process.env.AUTHBASE_URL;
+  const CLIENT_SECRET = process.env.CLIENT_SECRET;
+
+  if (!AUTHBASE_URL || !CLIENT_SECRET) {
+    return res.status(500).json({
+      message: "Authbase configuration is missing",
+    });
+  }
+
+  const tokenExchangeResult = await fetch(`${AUTHBASE_URL}/o/tokeninfo`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      code,
+      client_secret: CLIENT_SECRET,
+    }),
+  });
+
+  const tokens = await tokenExchangeResult.json();
+
+  if (!tokenExchangeResult.ok) {
+    return res.status(tokenExchangeResult.status).json(tokens);
+  }
+};

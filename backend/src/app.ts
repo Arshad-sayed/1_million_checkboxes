@@ -4,6 +4,7 @@ import "dotenv/config";
 
 import checkboxRouter from "./routes/checkbox.routes.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
+import authRouter from "./routes/auth.routes.js";
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use(
 
 app.use(express.json());
 app.use("/api/checkboxes", checkboxRouter);
+app.use("/auth", authRouter);
 
 app.get("/health", (req, res) => {
   return res.status(200).json({

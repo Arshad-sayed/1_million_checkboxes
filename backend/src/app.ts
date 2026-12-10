@@ -3,6 +3,7 @@ import cors from "cors";
 import "dotenv/config";
 
 import checkboxRouter from "./routes/checkbox.routes.js";
+import errorMiddleware from "./middlewares/error.middleware.js";
 
 const app = express();
 
@@ -22,5 +23,6 @@ app.get("/health", (req, res) => {
   });
 });
 
+app.use(errorMiddleware);
 
 export default app;

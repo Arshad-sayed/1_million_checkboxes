@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { createSession } from "../services/auth.service.js";
 
 export const loginHandler = async (req: Request, res: Response) => {
   const AUTHBASE_URL = process.env.AUTHBASE_URL;
@@ -62,4 +63,15 @@ export const callbackHandler = async (req: Request, res: Response) => {
   if (!userResponse.ok) {
     return res.status(userResponse.status).json(user);
   }
+
+  const sessionId = await createSession(user.sub);
+
+  res.cookie("sessionId", sessionId, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 24 * 60 * 60 * 1000,
+  });
+
+  return res.redirect(process.env.FRONTEND_URL || "http://localhost:5173");
 };

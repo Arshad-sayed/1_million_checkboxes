@@ -49,4 +49,17 @@ export const callbackHandler = async (req: Request, res: Response) => {
   if (!tokenExchangeResult.ok) {
     return res.status(tokenExchangeResult.status).json(tokens);
   }
+
+  const userResponse = await fetch(`${AUTHBASE_URL}/o/userinfo`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${tokens.access_token}`,
+    },
+  });
+
+  const user = await userResponse.json();
+
+  if (!userResponse.ok) {
+    return res.status(userResponse.status).json(user);
+  }
 };

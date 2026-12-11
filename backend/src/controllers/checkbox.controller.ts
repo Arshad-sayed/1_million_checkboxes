@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import type { Server } from "socket.io";
 
+import { redisPublisher } from "../config/redis.js";
 import {
   checkCheckbox,
   getCheckboxesByPage,
@@ -27,12 +27,13 @@ export const checkCheckboxHandler = async (req: Request, res: Response) => {
     const checkBoxIndex = Number(index);
     await checkCheckbox(checkBoxIndex);
 
-    const io = req.app.get("io") as Server;
-
-    io.emit("checkbox:updated", {
-      index: checkBoxIndex,
-      checked: true,
-    });
+    await redisPublisher.publish(
+      "checkbox:updated",
+      JSON.stringify({
+        index: checkBoxIndex,
+        checked: true,
+      }),
+    );
 
     return res.status(200).json({
       success: true,
@@ -53,13 +54,13 @@ export const uncheckCheckboxHandler = async (req: Request, res: Response) => {
     const uncheckCheckboxIndex = Number(index);
     await uncheckCheckbox(uncheckCheckboxIndex);
 
-    const io = req.app.get("io") as Server;
-
-    io.emit("checkbox:updated", {
-      index: uncheckCheckboxIndex,
-      checked: false,
-    });
-
+    await redisPublisher.publish(
+      "checkbox:updated",
+      JSON.stringify({
+        index: uncheckCheckboxIndex,
+        checked: false,
+      }),
+    );
     return res.status(200).json({
       success: true,
       message: "Checkbox unchecked successfully",

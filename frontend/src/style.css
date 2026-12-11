@@ -1,1 +1,438 @@
 @import "tailwindcss";
+
+@theme {
+  --color-canvas: #eeeef0;
+  --color-ink: #16181d;
+  --color-accent: #f26a0a;
+  --color-accent-light: #ff9a3d;
+  --color-glass: rgb(255 255 255 / 0.55);
+  --color-glass-border: rgb(255 255 255 / 0.7);
+
+  --radius-tile: 0.7rem;
+  --checkbox-border: 0.5px solid rgb(0 0 0 / 0.55);
+
+  --shadow-glass:
+    0 28px 70px -28px rgb(22 24 29 / 0.28), 0 8px 24px -12px rgb(22 24 29 / 0.12);
+  --shadow-tile:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(22 24 29 / 0.03),
+    0 1px 2px rgb(22 24 29 / 0.07);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    width: 100%;
+    min-height: 100dvh;
+    margin: 0;
+    overflow-x: hidden;
+    overflow-x: clip;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  body {
+    width: 100%;
+    min-height: 100dvh;
+    margin: 0;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .page-shell {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  /* Large frosted surfaces only. Never apply this to individual tiles. */
+  .glass {
+    border: 1px solid var(--color-glass-border);
+    background: var(--color-glass);
+    box-shadow:
+      var(--shadow-glass),
+      inset 0 1px 0 rgb(255 255 255 / 0.8);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+
+  .board-pages {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.4vw, 14px);
+  }
+
+  .page-block {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .page-loading,
+  .page-error {
+    overflow: hidden;
+  }
+
+  .sentinel {
+    width: 100%;
+    height: 1px;
+  }
+
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .tile {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    appearance: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    isolation: isolate;
+    border: var(--checkbox-border);
+    border-radius: var(--radius-tile);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.54), rgb(255 255 255 / 0.3));
+    box-shadow: var(--shadow-tile);
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 180ms ease,
+      transform 160ms ease;
+  }
+
+  /* Orange gloss layer, faded with opacity instead of changing box-shadow. */
+  .tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--color-accent-light), var(--color-accent));
+    box-shadow:
+      0 7px 16px -5px rgb(242 106 10 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.4);
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  /* CSS-drawn checkmark keeps the tile DOM small. */
+  .tile::after {
+    content: "";
+    position: absolute;
+    top: 46%;
+    left: 50%;
+    z-index: 1;
+    width: 22%;
+    height: 38%;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.65);
+    transition:
+      opacity 140ms ease,
+      transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+
+  .tile:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .tile:active {
+    transform: scale(0.95);
+  }
+
+  .tile[aria-pressed="true"]::before {
+    opacity: 1;
+  }
+
+  .tile[aria-pressed="true"]::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(45deg) scale(1);
+  }
+
+  .tile.animate-check {
+    animation: tile-check-pop 300ms cubic-bezier(0.2, 0.9, 0.25, 1);
+    will-change: transform;
+  }
+
+  .tile.animate-check::before {
+    transition-duration: 300ms;
+  }
+
+  .tile.animate-uncheck {
+    animation: tile-uncheck-pop 200ms ease-out;
+    will-change: transform;
+  }
+
+  .tile.animate-uncheck::before {
+    transition-duration: 200ms;
+  }
+
+  .login-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    border-radius: 9999px;
+    padding-inline: 1.4rem;
+    background: linear-gradient(180deg, var(--color-accent-light), var(--color-accent));
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-align: center;
+    box-shadow:
+      0 10px 22px -10px rgb(242 106 10 / 0.7),
+      inset 0 1px 0 rgb(255 255 255 / 0.35);
+    transition:
+      box-shadow 160ms ease,
+      filter 160ms ease,
+      transform 160ms ease;
+  }
+
+  .login-button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .login-button:active {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  .skeleton-tile {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-tile);
+    background: linear-gradient(
+      100deg,
+      rgb(255 255 255 / 0.3) 20%,
+      rgb(255 255 255 / 0.7) 50%,
+      rgb(255 255 255 / 0.3) 80%
+    );
+    background-size: 220% 100%;
+    animation: skeleton-shimmer 1.2s ease-in-out infinite;
+  }
+
+  .load-error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .retry-button {
+    min-height: 2.5rem;
+    border: 1px solid rgb(255 255 255 / 0.75);
+    border-radius: 9999px;
+    padding-inline: 1rem;
+    background: rgb(255 255 255 / 0.6);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.85),
+      0 1px 2px rgb(22 24 29 / 0.05);
+  }
+
+  .retry-button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.blob-field {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(184 188 214 / 0.9) 0%,
+    rgb(184 188 214 / 0.5) 38%,
+    rgb(184 188 214 / 0) 72%
+  );
+  filter: blur(48px);
+}
+
+.blob-one {
+  top: -28vmax;
+  right: -24vmax;
+  width: 70vmax;
+  height: 70vmax;
+}
+
+.blob-two {
+  bottom: -26vmax;
+  left: -22vmax;
+  width: 58vmax;
+  height: 58vmax;
+  opacity: 0.72;
+}
+
+.blob-three {
+  top: 34%;
+  left: 54%;
+  width: 34vmax;
+  height: 34vmax;
+  opacity: 0.5;
+}
+
+@keyframes tile-check-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(0.85);
+  }
+
+  70% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tile-uncheck-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(0.92);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 160% 0;
+  }
+
+  to {
+    background-position: -60% 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .page-shell {
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .glass {
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
+
+  .board-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+@media (min-width: 768px) {
+  .board-grid {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .board-grid {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .board-grid {
+    grid-template-columns: repeat(25, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .blob {
+    filter: blur(28px);
+  }
+}
+
+@media (hover: hover) {
+  .tile:hover {
+    border-color: rgb(0 0 0 / 0.75);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.68), rgb(255 255 255 / 0.4));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      0 4px 10px -4px rgb(22 24 29 / 0.16);
+    transform: translateY(-1px);
+  }
+
+  .tile[aria-pressed="true"]:hover {
+    border-color: rgb(0 0 0 / 0.72);
+  }
+
+  .tile[aria-pressed="true"]:hover::before {
+    box-shadow:
+      0 9px 20px -6px rgb(242 106 10 / 0.65),
+      inset 0 1px 0 rgb(255 255 255 / 0.45);
+  }
+
+  .login-button:hover {
+    filter: brightness(1.04);
+    box-shadow:
+      0 12px 24px -10px rgb(242 106 10 / 0.78),
+      inset 0 1px 0 rgb(255 255 255 / 0.4);
+    transform: translateY(-1px);
+  }
+
+  .retry-button:hover {
+    background: rgb(255 255 255 / 0.78);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile::before,
+  .tile::after,
+  .login-button,
+  .skeleton-tile {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+
+  .tile.animate-check,
+  .tile.animate-uncheck,
+  .skeleton-tile {
+    animation: none;
+    will-change: auto;
+  }
+}

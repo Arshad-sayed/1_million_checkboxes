@@ -2,12 +2,60 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#05080B" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#EEEEF0" />
+    <meta name="description" content="One million shared checkboxes." />
     <title>1 Million Checkboxes</title>
   </head>
-  <body>
-    <div id="app"></div>
+  <body class="min-h-dvh w-full font-sans text-ink antialiased">
+    <div class="blob-field" aria-hidden="true">
+      <div class="blob blob-one"></div>
+      <div class="blob blob-two"></div>
+      <div class="blob blob-three"></div>
+    </div>
+
+    <main
+      class="page-shell relative z-10 mx-auto flex w-full max-w-[96rem] flex-col items-center gap-5 px-3 sm:gap-6 sm:px-6"
+    >
+      <h1
+        class="max-w-full break-words text-center text-3xl font-extrabold tracking-[-0.035em] text-accent sm:text-5xl lg:text-6xl"
+      >
+        1 Million Checkboxes
+      </h1>
+
+      <a
+        href="http://localhost:4000/auth/login"
+        class="login-button w-full max-w-xs sm:w-auto"
+      >
+        Login with Authbase
+      </a>
+
+      <p
+        id="auth-message"
+        class="text-center text-sm font-semibold text-accent"
+        role="status"
+        hidden
+      >
+        Please login to check boxes
+      </p>
+
+      <section
+        aria-label="Checkboxes"
+        class="glass w-full rounded-2xl p-2 sm:rounded-[28px] sm:p-4"
+      >
+        <div
+          id="board"
+          class="board-pages"
+          role="group"
+          aria-label="Checkbox board"
+        ></div>
+      </section>
+    </main>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

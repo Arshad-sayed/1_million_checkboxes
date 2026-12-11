@@ -298,6 +298,122 @@
     );
   }
 
+  .site-toast {
+    position: fixed;
+    z-index: 50;
+    inset-inline: 0;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    visibility: hidden;
+    --toast-duration: 2000ms;
+  }
+
+  .site-toast[data-state="open"],
+  .site-toast[data-state="closing"] {
+    visibility: visible;
+  }
+
+  .site-toast-card {
+    position: relative;
+    display: flex;
+    width: calc(100% - 2rem);
+    max-width: 28rem;
+    align-items: center;
+    gap: 0.75rem;
+    overflow: hidden;
+    padding: 0.875rem 1rem 1rem;
+    border: 1px solid rgb(255 255 255 / 0.8);
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 0.7);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      0 12px 40px rgb(242 106 10 / 0.18);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+    transition:
+      opacity 350ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-toast[data-state="open"] .site-toast-card {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .site-toast[data-state="closing"] .site-toast-card {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+    transition:
+      opacity 250ms ease-in,
+      transform 250ms ease-in;
+  }
+
+  .site-toast-icon {
+    display: grid;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #ff9a3d, #f26a0a);
+    color: #fff;
+    box-shadow: 0 4px 12px rgb(242 106 10 / 0.35);
+  }
+
+  .site-toast-icon svg {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .site-toast[data-variant="info"] .site-toast-icon {
+    background: linear-gradient(180deg, #8b93a7, #4b5563);
+    box-shadow: 0 4px 12px rgb(22 24 29 / 0.25);
+  }
+
+  .site-toast-message {
+    min-width: 0;
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.375;
+    overflow-wrap: break-word;
+  }
+
+  .site-toast-progress {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--color-accent-light),
+      var(--color-accent)
+    );
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  .site-toast[data-state="open"] .site-toast-progress.is-running {
+    animation: toast-progress var(--toast-duration, 2000ms) linear forwards;
+  }
+
+  @media (min-width: 640px) {
+    .site-toast-card {
+      width: auto;
+    }
+
+    .site-toast-message {
+      font-size: 1rem;
+    }
+  }
+
   .skeleton-tile {
     width: 100%;
     aspect-ratio: 1 / 1;
@@ -428,6 +544,16 @@
   }
 }
 
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
 @media (min-width: 640px) {
   .page-shell {
     padding-top: max(1.5rem, env(safe-area-inset-top));
@@ -511,5 +637,18 @@
   .auth-popup,
   .auth-popup-card {
     transition: none;
+  }
+
+  .site-toast-card,
+  .site-toast[data-state="open"] .site-toast-card,
+  .site-toast[data-state="closing"] .site-toast-card {
+    transform: none;
+    transition: opacity 120ms linear;
+  }
+
+  .site-toast-progress,
+  .site-toast[data-state="open"] .site-toast-progress.is-running {
+    animation: none;
+    transform: scaleX(1);
   }
 }

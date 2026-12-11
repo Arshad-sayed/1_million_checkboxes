@@ -1,5 +1,6 @@
 import "./style.css";
 import { initSmoothScroll } from "./smooth-scroll";
+import { showToast } from "./toast";
 
 import { io } from "socket.io-client";
 
@@ -21,6 +22,8 @@ const PAGE_SIZE = 500;
 const MAX_PAGE = 2000;
 const WINDOW_RADIUS = 2;
 const SKELETON_TILES = 50;
+const RATE_LIMIT_MESSAGE =
+  "Whoa! One checkbox every 5 seconds. Please slow down.";
 
 const board = document.querySelector<HTMLElement>("#board");
 const authPopup = document.querySelector<HTMLElement>("#auth-popup");
@@ -496,6 +499,11 @@ async function persistCheckbox(index: number, checked: boolean): Promise<void> {
 
       if (response.status === 401) {
         showAuthPopup();
+      } else if (response.status === 429) {
+        showToast({
+          message: RATE_LIMIT_MESSAGE,
+          variant: "warning",
+        });
       }
 
       return;

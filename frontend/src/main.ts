@@ -1,12 +1,22 @@
 import "./style.css";
 import { initSmoothScroll } from "./smooth-scroll";
 
+import { io } from "socket.io-client";
+
 interface CheckboxDto {
   index: number;
   checked: boolean;
 }
 
-const API_BASE = "http://localhost:4000";
+// const API_BASE = "http://localhost:4000";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+
+const socket = io(API_BASE);
+
+socket.on("checkbox:updated", (data: CheckboxDto) => {
+  applyCheckboxUpdate(data.index, data.checked);
+});
+
 const PAGE_SIZE = 500;
 const MAX_PAGE = 2000;
 const WINDOW_RADIUS = 2;
@@ -16,7 +26,9 @@ const board = document.querySelector<HTMLElement>("#board");
 const authPopup = document.querySelector<HTMLElement>("#auth-popup");
 
 if (!board || !authPopup) {
-  throw new Error('Required elements "#board" and "#auth-popup" were not found.');
+  throw new Error(
+    'Required elements "#board" and "#auth-popup" were not found.',
+  );
 }
 
 const boardEl = board;
@@ -370,7 +382,12 @@ function measurePageHeight(): void {
 }
 
 async function loadPage(page: number): Promise<void> {
-  if (page < 1 || page > MAX_PAGE || requestedPages.has(page) || cache.has(page)) {
+  if (
+    page < 1 ||
+    page > MAX_PAGE ||
+    requestedPages.has(page) ||
+    cache.has(page)
+  ) {
     return;
   }
 
@@ -562,7 +579,9 @@ function startSmoothScroll(): void {
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", startSmoothScroll, { once: true });
+  document.addEventListener("DOMContentLoaded", startSmoothScroll, {
+    once: true,
+  });
 } else {
   startSmoothScroll();
 }

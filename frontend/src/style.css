@@ -5,7 +5,6 @@
   --color-ink: #16181d;
   --color-accent: #f26a0a;
   --color-accent-light: #ff9a3d;
-  --color-glass: rgb(255 255 255 / 0.55);
   --color-glass-border: rgb(255 255 255 / 0.7);
 
   --radius-tile: 0.7rem;
@@ -13,9 +12,6 @@
 
   --shadow-glass:
     0 28px 70px -28px rgb(22 24 29 / 0.28), 0 8px 24px -12px rgb(22 24 29 / 0.12);
-  --shadow-tile:
-    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(22 24 29 / 0.03),
-    0 1px 2px rgb(22 24 29 / 0.07);
 
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -52,27 +48,43 @@
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 
-  /* Large frosted surfaces only. Never apply this to individual tiles. */
+  /*
+   * The board is a large, scrolling surface: it deliberately has no
+   * backdrop-filter. Re-blurring it every scroll frame is expensive, so the
+   * frosted look is faked with a plain translucent background. The only
+   * backdrop-filter left in the app is on the small login button.
+   */
   .glass {
     border: 1px solid var(--color-glass-border);
-    background: var(--color-glass);
+    background: rgb(255 255 255 / 0.55);
     box-shadow:
       var(--shadow-glass),
       inset 0 1px 0 rgb(255 255 255 / 0.8);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
-    backdrop-filter: blur(12px) saturate(140%);
   }
 
   .board-pages {
     display: flex;
     flex-direction: column;
-    gap: clamp(8px, 1.4vw, 14px);
+    /* Same value as the grid gap so consecutive page blocks stay seamless. */
+    --tile-gap: 4px;
+    /* Real measured page height, updated from JS on load and resize. */
+    --page-height: 900px;
+    gap: var(--tile-gap);
   }
 
   .page-block {
     position: relative;
     width: 100%;
     min-width: 0;
+    /*
+     * Skip layout/paint for offscreen pages. The intrinsic height is not
+     * hardcoded for a column count: JS updates --page-height to the exact
+     * measured block height on load and resize, so skipped blocks always
+     * match their mounted neighbours.
+     */
+    content-visibility: auto;
+    contain-intrinsic-size: var(--page-height, 900px);
+    contain: layout paint style;
   }
 
   .page-loading,
@@ -85,12 +97,29 @@
     height: 1px;
   }
 
+  /*
+   * Column count must divide 500 so every page block ends on a full row.
+   * Counts are set once here: 5 (very narrow), 10, 20 and 25.
+   */
   .board-grid {
+    --grid-columns: 10;
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    gap: var(--tile-gap);
   }
 
+  @media (max-width: 339px) {
+    .board-grid {
+      --grid-columns: 5;
+    }
+  }
+
+  /*
+   * Unchecked tiles are intentionally flat: one translucent fill, one hairline
+   * border, no box-shadow and no gradient. That keeps hundreds of tiles cheap
+   * to paint while scrolling. Only the checked pseudo-element below is glossy.
+   * Transitions are limited to opacity/transform on the animation layers.
+   */
   .tile {
     position: relative;
     box-sizing: border-box;
@@ -104,16 +133,12 @@
     isolation: isolate;
     border: var(--checkbox-border);
     border-radius: var(--radius-tile);
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.54), rgb(255 255 255 / 0.3));
-    box-shadow: var(--shadow-tile);
-    transition:
-      background-color 160ms ease,
-      border-color 160ms ease,
-      box-shadow 180ms ease,
-      transform 160ms ease;
+    background: rgb(255 255 255 / 0.42);
+    /* No paint-property transitions on tiles; animation classes are opt-in. */
+    transition: none;
   }
 
-  /* Orange gloss layer, faded with opacity instead of changing box-shadow. */
+  /* Orange gloss layer, visible only on checked tiles. */
   .tile::before {
     content: "";
     position: absolute;
@@ -200,6 +225,9 @@
     box-shadow:
       0 10px 22px -10px rgb(242 106 10 / 0.7),
       inset 0 1px 0 rgb(255 255 255 / 0.35);
+    /* Small, non-scrolling control: the one place blur is still acceptable. */
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    backdrop-filter: blur(8px) saturate(140%);
     transition:
       box-shadow 160ms ease,
       filter 160ms ease,
@@ -352,31 +380,23 @@
   }
 
   .glass {
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    backdrop-filter: blur(20px) saturate(150%);
+    border-color: rgb(255 255 255 / 0.78);
   }
 
-  .board-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 6px;
+  .board-pages {
+    --tile-gap: 6px;
   }
 }
 
 @media (min-width: 768px) {
   .board-grid {
-    grid-template-columns: repeat(16, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .board-grid {
-    grid-template-columns: repeat(20, minmax(0, 1fr));
+    --grid-columns: 20;
   }
 }
 
 @media (min-width: 1280px) {
   .board-grid {
-    grid-template-columns: repeat(25, minmax(0, 1fr));
+    --grid-columns: 25;
   }
 }
 
@@ -389,10 +409,7 @@
 @media (hover: hover) {
   .tile:hover {
     border-color: rgb(0 0 0 / 0.75);
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.68), rgb(255 255 255 / 0.4));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.95),
-      0 4px 10px -4px rgb(22 24 29 / 0.16);
+    background: rgb(255 255 255 / 0.62);
     transform: translateY(-1px);
   }
 

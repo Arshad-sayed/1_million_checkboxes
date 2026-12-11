@@ -1,4 +1,5 @@
 import "./style.css";
+import { initSmoothScroll } from "./smooth-scroll";
 
 interface CheckboxDto {
   index: number;
@@ -30,6 +31,7 @@ let activePage = 1;
 let pageHeight = 0;
 let sentinelInView = false;
 let sentinelObserved = false;
+let windowFrame = 0;
 
 const sentinel = document.createElement("div");
 sentinel.className = "sentinel";
@@ -62,7 +64,7 @@ const pageObserver = new IntersectionObserver(
 
     if (bestPage > 0 && bestPage !== activePage) {
       activePage = bestPage;
-      updateWindow();
+      requestWindowSync();
     }
   },
   { threshold: 0 },
@@ -115,16 +117,26 @@ boardEl.addEventListener("click", (event) => {
   void persistCheckbox(index, nextChecked);
 });
 
+let resizeTimer = 0;
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
-  if (resizeFrame !== 0) {
-    cancelAnimationFrame(resizeFrame);
+  if (resizeTimer !== 0) {
+    window.clearTimeout(resizeTimer);
   }
 
-  resizeFrame = requestAnimationFrame(() => {
-    resizeFrame = 0;
-    measurePageHeight();
-  });
+  // Debounce resize/orientation storms, then measure once on the next frame.
+  resizeTimer = window.setTimeout(() => {
+    resizeTimer = 0;
+
+    if (resizeFrame !== 0) {
+      cancelAnimationFrame(resizeFrame);
+    }
+
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      measurePageHeight();
+    });
+  }, 150);
 });
 
 void loadPage(1);
@@ -169,12 +181,15 @@ function createSkeletonBlock(page: number): HTMLElement {
   grid.className = "board-grid";
   grid.setAttribute("aria-hidden", "true");
 
+  const fragment = document.createDocumentFragment();
+
   for (let i = 0; i < SKELETON_TILES; i += 1) {
     const skeleton = document.createElement("div");
     skeleton.className = "skeleton-tile";
-    grid.append(skeleton);
+    fragment.append(skeleton);
   }
 
+  grid.append(fragment);
   block.append(grid);
   boardEl.insertBefore(block, sentinel);
   return block;
@@ -222,16 +237,57 @@ function unrenderPage(page: number): void {
   block.style.height = pageHeight > 0 ? `${pageHeight}px` : "0px";
 }
 
-function updateWindow(): void {
+/*
+ * Window updates are batched into requestAnimationFrame and mount/unmount at
+ * most one page per frame. IntersectionObserver callbacks therefore never do
+ * synchronous layout work or mount hundreds of tiles at once.
+ */
+function requestWindowSync(): void {
+  if (windowFrame !== 0) {
+    return;
+  }
+
+  windowFrame = requestAnimationFrame(processWindowStep);
+}
+
+function processWindowStep(): void {
+  windowFrame = 0;
+
   const start = Math.max(1, activePage - WINDOW_RADIUS);
   const end = Math.min(highestLoadedPage, activePage + WINDOW_RADIUS);
 
-  for (const page of pageBlocks.keys()) {
-    if (page >= start && page <= end) {
-      renderPage(page);
-    } else {
-      unrenderPage(page);
+  for (const [page, block] of pageBlocks) {
+    if (page < start || page > end) {
+      continue;
     }
+
+    if (block.dataset.rendered === "true" || !cache.has(page)) {
+      continue;
+    }
+
+    renderPage(page);
+
+    if (pageHeight === 0) {
+      measurePageHeight();
+    }
+
+    requestWindowSync();
+    return;
+  }
+
+  // Unmount pages that fell outside the window, one per frame.
+  for (const [page, block] of pageBlocks) {
+    if (page >= start && page <= end) {
+      continue;
+    }
+
+    if (block.dataset.rendered !== "true") {
+      continue;
+    }
+
+    unrenderPage(page);
+    requestWindowSync();
+    return;
   }
 
   if (pageHeight === 0) {
@@ -242,10 +298,18 @@ function updateWindow(): void {
 function measurePageHeight(): void {
   let sample: HTMLElement | null = null;
 
-  for (const block of pageBlocks.values()) {
-    if (block.dataset.rendered === "true") {
-      sample = block;
-      break;
+  const activeBlock = pageBlocks.get(activePage);
+
+  if (activeBlock?.dataset.rendered === "true") {
+    sample = activeBlock;
+  }
+
+  if (!sample) {
+    for (const block of pageBlocks.values()) {
+      if (block.dataset.rendered === "true") {
+        sample = block;
+        break;
+      }
     }
   }
 
@@ -253,19 +317,40 @@ function measurePageHeight(): void {
     return;
   }
 
+  const renderedBlocks: Array<{
+    block: HTMLElement;
+    contentVisibility: string;
+  }> = [];
+
   for (const block of pageBlocks.values()) {
     if (block.dataset.rendered === "true") {
       block.style.minHeight = "";
+      renderedBlocks.push({
+        block,
+        contentVisibility: block.style.contentVisibility,
+      });
+      block.style.contentVisibility = "visible";
     }
   }
 
-  const height = sample.offsetHeight;
+  /*
+   * content-visibility:auto reports the containment fallback size for
+   * offscreen blocks. Force the rendered window to lay out so the measured
+   * page height is the real tile grid height and each block's remembered size
+   * is refreshed after a resize, then restore the skips immediately.
+   */
+  const height = sample.getBoundingClientRect().height;
+
+  for (const { block, contentVisibility } of renderedBlocks) {
+    block.style.contentVisibility = contentVisibility;
+  }
 
   if (height <= 0) {
     return;
   }
 
   pageHeight = height;
+  boardEl.style.setProperty("--page-height", `${pageHeight}px`);
 
   for (const block of pageBlocks.values()) {
     if (block.dataset.rendered === "true") {
@@ -273,6 +358,13 @@ function measurePageHeight(): void {
     } else {
       block.style.height = `${pageHeight}px`;
     }
+  }
+
+  // In-flight skeleton/error placeholders are not in pageBlocks yet.
+  for (const block of boardEl.querySelectorAll<HTMLElement>(
+    ".page-block.page-loading, .page-block.page-error",
+  )) {
+    block.style.height = `${pageHeight}px`;
   }
 }
 
@@ -291,7 +383,7 @@ async function loadPage(page: number): Promise<void> {
     highestLoadedPage = Math.max(highestLoadedPage, page);
     loadingBlock.remove();
     createPageBlock(page);
-    updateWindow();
+    requestWindowSync();
     loaded = true;
   } catch {
     showLoadError(loadingBlock, page);
@@ -452,4 +544,15 @@ function showLoginMessage(): void {
 
 function hideLoginMessage(): void {
   authMessageEl.hidden = true;
+}
+
+function startSmoothScroll(): void {
+  // Created exactly once; page re-renders never touch the Lenis instance.
+  void initSmoothScroll();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startSmoothScroll, { once: true });
+} else {
+  startSmoothScroll();
 }

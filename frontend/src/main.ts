@@ -13,14 +13,14 @@ const WINDOW_RADIUS = 2;
 const SKELETON_TILES = 50;
 
 const board = document.querySelector<HTMLElement>("#board");
-const authMessage = document.querySelector<HTMLElement>("#auth-message");
+const authPopup = document.querySelector<HTMLElement>("#auth-popup");
 
-if (!board || !authMessage) {
-  throw new Error('Required elements "#board" and "#auth-message" were not found.');
+if (!board || !authPopup) {
+  throw new Error('Required elements "#board" and "#auth-popup" were not found.');
 }
 
 const boardEl = board;
-const authMessageEl = authMessage;
+const authPopupEl = authPopup;
 
 const cache = new Map<number, CheckboxDto[]>();
 const requestedPages = new Set<number>();
@@ -32,6 +32,7 @@ let pageHeight = 0;
 let sentinelInView = false;
 let sentinelObserved = false;
 let windowFrame = 0;
+let authPopupTimer = 0;
 
 const sentinel = document.createElement("div");
 sentinel.className = "sentinel";
@@ -477,13 +478,11 @@ async function persistCheckbox(index: number, checked: boolean): Promise<void> {
       applyCheckboxUpdate(index, !checked);
 
       if (response.status === 401) {
-        showLoginMessage();
+        showAuthPopup();
       }
 
       return;
     }
-
-    hideLoginMessage();
   } catch {
     applyCheckboxUpdate(index, !checked);
   }
@@ -538,12 +537,23 @@ function setTileChecked(
   );
 }
 
-function showLoginMessage(): void {
-  authMessageEl.hidden = false;
+function showAuthPopup(): void {
+  authPopupEl.classList.add("is-visible");
+  authPopupEl.setAttribute("aria-hidden", "false");
+
+  if (authPopupTimer !== 0) {
+    window.clearTimeout(authPopupTimer);
+  }
+
+  authPopupTimer = window.setTimeout(() => {
+    authPopupTimer = 0;
+    hideAuthPopup();
+  }, 2000);
 }
 
-function hideLoginMessage(): void {
-  authMessageEl.hidden = true;
+function hideAuthPopup(): void {
+  authPopupEl.classList.remove("is-visible");
+  authPopupEl.setAttribute("aria-hidden", "true");
 }
 
 function startSmoothScroll(): void {

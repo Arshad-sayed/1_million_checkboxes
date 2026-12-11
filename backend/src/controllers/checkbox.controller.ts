@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import type { Server } from "socket.io";
 
 import {
   checkCheckbox,
@@ -23,7 +24,15 @@ export const checkCheckboxHandler = async (req: Request, res: Response) => {
   try {
     const { index } = req.body;
 
-    await checkCheckbox(index);
+    const checkBoxIndex = Number(index);
+    await checkCheckbox(checkBoxIndex);
+
+    const io = req.app.get("io") as Server;
+
+    io.emit("checkbox:updated", {
+      index: checkBoxIndex,
+      checked: true,
+    });
 
     return res.status(200).json({
       success: true,
@@ -41,7 +50,15 @@ export const uncheckCheckboxHandler = async (req: Request, res: Response) => {
   try {
     const { index } = req.body;
 
-    await uncheckCheckbox(Number(index));
+    const uncheckCheckboxIndex = Number(index);
+    await uncheckCheckbox(uncheckCheckboxIndex);
+
+    const io = req.app.get("io") as Server;
+
+    io.emit("checkbox:updated", {
+      index: uncheckCheckboxIndex,
+      checked: false,
+    });
 
     return res.status(200).json({
       success: true,

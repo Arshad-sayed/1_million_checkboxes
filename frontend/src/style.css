@@ -243,6 +243,61 @@
     transform: translateY(1px) scale(0.98);
   }
 
+  .auth-popup {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding:
+      max(1rem, env(safe-area-inset-top))
+      max(1rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 200ms ease,
+      visibility 0s linear 200ms;
+  }
+
+  .auth-popup.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 200ms ease;
+  }
+
+  .auth-popup-card {
+    border: 1px solid rgb(255 255 255 / 0.7);
+    border-radius: 24px;
+    background: rgb(255 255 255 / 0.72);
+    box-shadow:
+      0 24px 60px -24px rgb(22 24 29 / 0.35),
+      inset 0 1px 0 rgb(255 255 255 / 0.8);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+    transform: scale(0.95);
+    transition: transform 200ms ease;
+  }
+
+  .auth-popup.is-visible .auth-popup-card {
+    transform: scale(1);
+  }
+
+  .auth-popup-accent {
+    display: block;
+    width: 2.25rem;
+    height: 0.25rem;
+    margin: 0 auto 0.65rem;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      var(--color-accent-light),
+      var(--color-accent)
+    );
+  }
+
   .skeleton-tile {
     width: 100%;
     aspect-ratio: 1 / 1;
@@ -451,5 +506,10 @@
   .skeleton-tile {
     animation: none;
     will-change: auto;
+  }
+
+  .auth-popup,
+  .auth-popup-card {
+    transition: none;
   }
 }

@@ -31,17 +31,8 @@
         href="http://localhost:4000/auth/login"
         class="login-button w-full max-w-xs sm:w-auto"
       >
-        Login with Authbase
+        Sign with Authbase
       </a>
-
-      <p
-        id="auth-message"
-        class="text-center text-sm font-semibold text-accent"
-        role="status"
-        hidden
-      >
-        Please login to check boxes
-      </p>
 
       <section
         aria-label="Checkboxes"
@@ -55,6 +46,21 @@
         ></div>
       </section>
     </main>
+
+    <div
+      id="auth-popup"
+      class="auth-popup"
+      role="alert"
+      aria-live="assertive"
+      aria-hidden="true"
+    >
+      <div
+        class="auth-popup-card w-[calc(100%-2rem)] max-w-sm break-words px-5 py-4 text-center text-base text-ink sm:text-lg"
+      >
+        <span class="auth-popup-accent" aria-hidden="true"></span>
+        <p>Sign in with Authbase to check boxes</p>
+      </div>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

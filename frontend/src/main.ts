@@ -9,8 +9,8 @@ interface CheckboxDto {
   checked: boolean;
 }
 
-// const API_BASE = "http://localhost:4000";
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
+const API_BASE = "";
+const SOCKET_URL = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
 const loginLink = document.querySelector<HTMLAnchorElement>(".login-button");
 

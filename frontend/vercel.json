@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/auth/:path*",
+      "destination": "https://one-million-checkboxes-wf2v.onrender.com/auth/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://one-million-checkboxes-wf2v.onrender.com/api/:path*"
+    }
+  ]
+}

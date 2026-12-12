@@ -18,7 +18,7 @@ if (loginLink) {
   loginLink.href = `${API_BASE}/auth/login`;
 }
 
-const socket = io(API_BASE, {
+const socket = io(SOCKET_URL, {
   transports: ["websocket", "polling"],
 });
 

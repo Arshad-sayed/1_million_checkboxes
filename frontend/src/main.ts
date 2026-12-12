@@ -18,7 +18,21 @@ if (loginLink) {
   loginLink.href = `${API_BASE}/auth/login`;
 }
 
-const socket = io(API_BASE);
+const socket = io(API_BASE, {
+  transports: ["websocket", "polling"],
+});
+
+socket.on("connect", () => {
+  console.log("Socket connected:", socket.id);
+});
+
+socket.on("connect_error", (error) => {
+  console.error("Socket connection error:", error.message);
+});
+
+socket.on("disconnect", (reason) => {
+  console.log("Socket disconnected:", reason);
+});
 
 socket.on("checkbox:updated", (data: CheckboxDto) => {
   applyCheckboxUpdate(data.index, data.checked);

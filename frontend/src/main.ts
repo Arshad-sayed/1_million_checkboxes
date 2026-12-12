@@ -12,6 +12,12 @@ interface CheckboxDto {
 // const API_BASE = "http://localhost:4000";
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:4000";
 
+const loginLink = document.querySelector<HTMLAnchorElement>(".login-button");
+
+if (loginLink) {
+  loginLink.href = `${API_BASE}/auth/login`;
+}
+
 const socket = io(API_BASE);
 
 socket.on("checkbox:updated", (data: CheckboxDto) => {
